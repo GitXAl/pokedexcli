@@ -7,10 +7,15 @@ import (
 	"strings"
 )
 
+type configStruct struct {
+	next     string
+	previous string
+}
+
 type cliCommand struct {
 	name        string
 	description string
-	callback    func() error
+	callback    func(config *configStruct) error
 }
 
 func (c *cliCommand) str() string {
@@ -31,6 +36,16 @@ func init() {
 			description: "Displays a help message",
 			callback:    commandHelp,
 		},
+		"map": {
+			name:        "map",
+			description: "Displays the names of the next 20 location areas in the Pokemon World",
+			callback:    commandMap,
+		},
+		"mapb": {
+			name:        "mapb",
+			description: "Displays the names of the previous 20 location areas in the Pokemon World",
+			callback:    commandMapb,
+		},
 	}
 }
 
@@ -40,6 +55,10 @@ func startRepl() {
 	new_scanner := bufio.NewScanner(os.Stdin)
 	var command_input string
 	var command_slice []string
+	configs := &configStruct{
+		next:     PA_LOCATION_AREA_URL,
+		previous: "",
+	}
 	for {
 		fmt.Print("Pokedex > ")
 		new_scanner.Scan()
@@ -49,27 +68,13 @@ func startRepl() {
 			continue
 		}
 		if command_struct, exists := supportedCommands[command_slice[0]]; exists {
-			if err := command_struct.callback(); err != nil {
-				fmt.Printf("Error: %v", err)
+			if err := command_struct.callback(configs); err != nil {
+				fmt.Printf("Error: %v\n", err)
 			}
 		} else {
 			fmt.Println("Unknown command")
 		}
 	}
-}
-
-func commandExit() error {
-	fmt.Println("Closing the Pokedex... Goodbye!")
-	os.Exit(0)
-	return nil
-}
-
-func commandHelp() error {
-	fmt.Print("Welcome to the Pokedex!\nUsage:\n\n")
-	for _, command := range supportedCommands {
-		fmt.Println(command.str())
-	}
-	return nil
 }
 
 func cleanInput(text string) []string {
